@@ -12,6 +12,12 @@ public enum WidgetContainer {
     public static let widgetBundleID = "com.local.shorkut.widget"
     public static let snapshotFilename = "widget-snapshot.json"
 
+    /// Subfolder (inside the container's Application Support) holding one PNG per
+    /// shortcut, rendered by the app so the sandboxed widget can show real icons.
+    public static let iconsDirectoryName = "ShorkutWidgetIcons"
+
+    public static func iconFilename(for id: UUID) -> String { "\(id.uuidString).png" }
+
     /// The directory the NON-sandboxed app writes into: the widget's own
     /// container's Application Support folder, derived from the real home dir.
     public static func appSideDirectory(homeDirectory: URL) -> URL {

@@ -421,6 +421,7 @@ final class ShortcutStore: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: tiles)
         WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: dir)
+        WidgetIconRenderer.renderIcons(for: payload.shortcuts, into: dir)
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

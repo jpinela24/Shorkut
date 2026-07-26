@@ -1,5 +1,6 @@
 import WidgetKit
 import SwiftUI
+import AppKit
 // ShorkutCore is compiled directly into this target (no separate module), so the
 // guard skips the import and the types resolve locally — same trick the app uses.
 #if canImport(ShorkutCore)
@@ -106,16 +107,38 @@ struct ShorkutWidgetView: View {
     private func shortcutRow(_ shortcut: WidgetShortcut) -> some View {
         Link(destination: URL(string: DeepLink.runURLString(for: shortcut.id))!) {
             HStack(spacing: 6) {
-                Image(systemName: symbol(for: shortcut.kind))
-                    .font(.system(size: 11))
-                    .foregroundStyle(color(for: shortcut.kind))
-                    .frame(width: 14)
+                iconView(for: shortcut)
+                    .frame(width: 15, height: 15)
                 Text(shortcut.label)
                     .font(.system(size: 11, weight: .medium))
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
         }
+    }
+
+    /// Prefers the real icon PNG the app rendered into this widget's container;
+    /// falls back to a colored SF Symbol if it isn't there yet.
+    @ViewBuilder
+    private func iconView(for shortcut: WidgetShortcut) -> some View {
+        if let image = loadIcon(shortcut.id) {
+            Image(nsImage: image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+        } else {
+            Image(systemName: symbol(for: shortcut.kind))
+                .font(.system(size: 11))
+                .foregroundStyle(color(for: shortcut.kind))
+        }
+    }
+
+    private func loadIcon(_ id: UUID) -> NSImage? {
+        guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let url = dir
+            .appendingPathComponent(WidgetContainer.iconsDirectoryName)
+            .appendingPathComponent(WidgetContainer.iconFilename(for: id))
+        return NSImage(contentsOf: url)
     }
 
     private func symbol(for kind: String) -> String {
