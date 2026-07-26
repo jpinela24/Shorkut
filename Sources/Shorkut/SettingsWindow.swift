@@ -513,6 +513,18 @@ struct TilesTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 2) {
+                Toggle("Show floating desktop tile", isOn: Binding(
+                    get: { store.showDesktopTile },
+                    set: { store.setShowDesktopTile($0) }
+                ))
+                Text("Turn off to rely on the macOS widget instead. Your shortcuts and the menu bar icon stay available either way.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Divider()
+
             Picker("Tile width", selection: Binding(
                 get: { store.tileWidthScale },
                 set: { store.setTileWidthScale($0) }

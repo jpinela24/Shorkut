@@ -64,6 +64,7 @@ struct ShorkutApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     var tileWindows: [DesktopTileWindow] = []
     private var tilesCancellable: AnyCancellable?
+    private var showTileCancellable: AnyCancellable?
     var templateWindow: TemplateGeneratorWindow?
     var settingsWindow: SettingsWindow?
     var scriptEditorWindow: ScriptEditorWindow?
@@ -106,6 +107,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// is the single source of truth (configurable from Settings > Tiles or the
     /// tile's own right-click menu); this just reacts to it.
     private func syncTileWindows(to tiles: [TileConfig]) {
+        // When the desktop tile is turned off, tear down every tile window; the
+        // WidgetKit widget stands in for it.
+        guard ShortcutStore.shared.showDesktopTile else {
+            tileWindows.forEach { $0.close() }
+            tileWindows.removeAll()
+            return
+        }
+
         let desiredIds = Set(tiles.map { $0.id })
         let removed = tileWindows.filter { !desiredIds.contains($0.id) }
         removed.forEach { window in
@@ -189,6 +198,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] tiles in
                 self?.syncTileWindows(to: tiles)
+            }
+        // Show/hide all tile windows when the "Show desktop tile" toggle flips.
+        showTileCancellable = store.$showDesktopTile
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.syncTileWindows(to: ShortcutStore.shared.tiles)
             }
 
         // Rescue tiles onto a visible screen whenever the display layout changes

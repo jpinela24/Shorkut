@@ -163,6 +163,9 @@ final class ShortcutStore: ObservableObject {
     @Published var collapsedSectionIds: Set<UUID> = []
     @Published var tileWidthScale: Int = 1
     @Published var autoResizeTile: Bool = true
+    /// Whether the floating desktop tile(s) are shown. Turn off to rely on the
+    /// WidgetKit widget instead. Defaults on so existing users see no change.
+    @Published var showDesktopTile: Bool = true
     @Published var tiles: [TileConfig] = [TileConfig(id: DesktopTileWindow.primaryTileId, name: "Tile 1", sectionIds: nil)]
     /// User-adjustable snap-grid cell size for dragging tiles, since Finder's
     /// per-user "grid spacing" setting isn't exposed by any public API — only
@@ -179,6 +182,7 @@ final class ShortcutStore: ObservableObject {
     private static let collapsedSectionsDefaultsKey = "ShorkutCollapsedSections"
     private static let tileWidthScaleDefaultsKey = "ShorkutTileWidthScale"
     private static let autoResizeTileDefaultsKey = "ShorkutAutoResizeTile"
+    private static let showDesktopTileDefaultsKey = "ShorkutShowDesktopTile"
     private static let tilesDefaultsKey = "ShorkutTiles"
     private static let gridCellWidthDefaultsKey = "ShorkutGridCellWidth"
     private static let gridCellHeightDefaultsKey = "ShorkutGridCellHeight"
@@ -226,6 +230,9 @@ final class ShortcutStore: ObservableObject {
         if UserDefaults.standard.object(forKey: ShortcutStore.autoResizeTileDefaultsKey) != nil {
             autoResizeTile = UserDefaults.standard.bool(forKey: ShortcutStore.autoResizeTileDefaultsKey)
         }
+        if UserDefaults.standard.object(forKey: ShortcutStore.showDesktopTileDefaultsKey) != nil {
+            showDesktopTile = UserDefaults.standard.bool(forKey: ShortcutStore.showDesktopTileDefaultsKey)
+        }
         let savedGridWidth = UserDefaults.standard.double(forKey: ShortcutStore.gridCellWidthDefaultsKey)
         if savedGridWidth > 0 {
             gridCellWidth = CGFloat(savedGridWidth)
@@ -251,6 +258,11 @@ final class ShortcutStore: ObservableObject {
     func setAutoResizeTile(_ enabled: Bool) {
         autoResizeTile = enabled
         UserDefaults.standard.set(enabled, forKey: ShortcutStore.autoResizeTileDefaultsKey)
+    }
+
+    func setShowDesktopTile(_ shown: Bool) {
+        showDesktopTile = shown
+        UserDefaults.standard.set(shown, forKey: ShortcutStore.showDesktopTileDefaultsKey)
     }
 
     func setGridCellWidth(_ width: CGFloat) {
