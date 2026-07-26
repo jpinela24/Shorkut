@@ -412,14 +412,15 @@ final class ShortcutStore: ObservableObject {
         publishWidgetSnapshot(state)
     }
 
-    /// Publishes a read-only shortcut snapshot into the App Group container so
-    /// the WidgetKit widget can render it, then asks the widget to refresh. A
-    /// no-op when there's no App Group entitlement (e.g. the plain build.sh
-    /// build with no widget), so it's safe in every build.
+    /// Publishes a read-only shortcut snapshot into the widget's own sandbox
+    /// container (no App Group needed — works on a free Apple team), then asks
+    /// the widget to refresh. Failures are ignored so it's safe in every build,
+    /// including the plain build.sh build that has no widget.
     func publishWidgetSnapshot(_ state: PersistentState? = nil) {
-        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier) else { return }
+        let dir = WidgetContainer.appSideDirectory(homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: tiles)
-        WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: container)
+        WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: dir)
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

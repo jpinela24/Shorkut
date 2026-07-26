@@ -29,8 +29,10 @@ struct ShorkutProvider: TimelineProvider {
     }
 
     private func currentEntry() -> ShorkutEntry {
-        let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier)
-        let snapshot = container.flatMap { WidgetSnapshotStore.read(from: $0) } ?? WidgetSnapshot(shortcuts: [])
+        // The app writes the snapshot into this widget's own Application Support
+        // directory (its sandbox container), which we can always read.
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let snapshot = dir.flatMap { WidgetSnapshotStore.read(from: $0) } ?? WidgetSnapshot(shortcuts: [])
         return ShorkutEntry(date: Date(), snapshot: snapshot)
     }
 }

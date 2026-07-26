@@ -1,11 +1,25 @@
 import Foundation
 
-/// Shared identifiers for the app <-> widget App Group container.
-public enum AppGroup {
-    /// Must match the App Group capability enabled on BOTH the app and the
-    /// widget extension in Xcode (Signing & Capabilities).
-    public static let identifier = "group.com.local.shorkut"
+/// Data sharing between the (non-sandboxed) app and the (sandboxed) widget
+/// WITHOUT an App Group — which a free Apple Developer team can't provision.
+///
+/// The widget can always read its own sandbox container. A non-sandboxed app is
+/// free to write anywhere in the user's home, so the app writes the snapshot
+/// straight into the widget container's Application Support directory, and the
+/// widget reads the same file via its normal sandbox-relative path.
+public enum WidgetContainer {
+    /// Must match the widget extension's bundle identifier.
+    public static let widgetBundleID = "com.local.shorkut.widget"
     public static let snapshotFilename = "widget-snapshot.json"
+
+    /// The directory the NON-sandboxed app writes into: the widget's own
+    /// container's Application Support folder, derived from the real home dir.
+    public static func appSideDirectory(homeDirectory: URL) -> URL {
+        homeDirectory.appendingPathComponent(
+            "Library/Containers/\(widgetBundleID)/Data/Library/Application Support",
+            isDirectory: true
+        )
+    }
 }
 
 /// A single shortcut as the widget needs to display it — a flattened, read-only
@@ -65,7 +79,7 @@ public enum WidgetSnapshotStore {
     }
 
     private static func fileURL(in container: URL) -> URL {
-        container.appendingPathComponent(AppGroup.snapshotFilename)
+        container.appendingPathComponent(WidgetContainer.snapshotFilename)
     }
 
     @discardableResult

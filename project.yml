@@ -14,7 +14,7 @@ settings:
     SWIFT_VERSION: "5.0"
     # Set your Apple ID team here (or pick it in Xcode > Signing & Capabilities)
     # so the App Group entitlement can be provisioned for a real run.
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: "7QHSR33AY4"
     CODE_SIGN_STYLE: Automatic
 
 targets:
@@ -34,7 +34,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.local.shorkut
         PRODUCT_NAME: Shorkut
         INFOPLIST_FILE: xcode/Shorkut-Info.plist
-        CODE_SIGN_ENTITLEMENTS: xcode/Shorkut.entitlements
+        # No entitlements file: the app is intentionally non-sandboxed (it runs
+        # your scripts / drives Terminal) and needs no special capabilities.
 
   # The WidgetKit desktop widget. Renders the shortcut snapshot the app writes
   # into the App Group container; each row deep-links to shorkut://run/<id>.
