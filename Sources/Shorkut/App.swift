@@ -214,7 +214,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
-            ShortcutStore.shared.importShortcuts(from: url)
+            // A shorkut:// URL is a deep link (from a widget, Shortcuts.app,
+            // etc.); anything else is treated as a .shorkut file import. A
+            // malformed shorkut:// link is ignored, never mis-routed to import.
+            if url.scheme?.lowercased() == DeepLink.scheme {
+                switch DeepLink.parse(url) {
+                case .run(let id):
+                    ShortcutStore.shared.run(byId: id)
+                case nil:
+                    break
+                }
+            } else {
+                ShortcutStore.shared.importShortcuts(from: url)
+            }
         }
     }
 }

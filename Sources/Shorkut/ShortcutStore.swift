@@ -1148,6 +1148,19 @@ final class ShortcutStore: ObservableObject {
         )
     }
 
+    /// Runs the shortcut with the given id, if it still exists. Entry point for
+    /// `shorkut://run/<id>` deep links (widget taps, Shortcuts.app, etc.).
+    func run(byId id: UUID) {
+        guard let shortcut = shortcuts.first(where: { $0.id == id }) else {
+            ShortcutStore.showAlert(
+                title: "Shortcut not found",
+                message: "This shortcut no longer exists in Shorkut. It may have been removed or renamed."
+            )
+            return
+        }
+        run(shortcut)
+    }
+
     func run(_ shortcut: ScriptShortcut) {
         if shortcut.kind == .webpage {
             guard let url = URL(string: shortcut.scriptPath) else {

@@ -180,6 +180,19 @@ write_plist() {
             <string>Editor</string>
         </dict>
     </array>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.local.shorkut.deeplink</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>shorkut</string>
+            </array>
+        </dict>
+    </array>
 </dict>
 </plist>
 PLIST
