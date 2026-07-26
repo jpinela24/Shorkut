@@ -54,11 +54,14 @@ struct ShorkutWidgetView: View {
     let entry: ShorkutEntry
     @Environment(\.widgetFamily) private var family
 
-    private var maxRows: Int {
+    /// Max shortcuts shown, and how many columns to lay them out in, per size.
+    /// Two columns roughly doubles capacity on the wide families.
+    private var columnCount: Int { family == .systemSmall ? 1 : 2 }
+    private var capacity: Int {
         switch family {
-        case .systemSmall: return 4
-        case .systemMedium: return 5
-        default: return 12
+        case .systemSmall: return 6
+        case .systemMedium: return 12
+        default: return 24
         }
     }
 
@@ -74,15 +77,16 @@ struct ShorkutWidgetView: View {
                     .multilineTextAlignment(.center)
             }
         } else {
-            VStack(alignment: .leading, spacing: family == .systemSmall ? 4 : 6) {
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: columnCount)
+            VStack(alignment: .leading, spacing: family == .systemSmall ? 3 : 5) {
                 ForEach(rowsToShow(), id: \.section) { group in
-                    if family != .systemSmall {
-                        Text(group.section.uppercased())
-                            .font(.system(size: 8, weight: .bold))
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(group.shortcuts) { shortcut in
-                        shortcutRow(shortcut)
+                    Text(group.section.uppercased())
+                        .font(.system(size: 8, weight: .bold))
+                        .foregroundStyle(.secondary)
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 3) {
+                        ForEach(group.shortcuts) { shortcut in
+                            shortcutRow(shortcut)
+                        }
                     }
                 }
                 Spacer(minLength: 0)
@@ -90,10 +94,10 @@ struct ShorkutWidgetView: View {
         }
     }
 
-    /// Flattens the grouped snapshot to at most `maxRows` shortcut rows while
-    /// keeping section headers for the ones shown.
+    /// Flattens the grouped snapshot to at most `capacity` shortcuts while
+    /// keeping section grouping for the ones shown.
     private func rowsToShow() -> [(section: String, shortcuts: [WidgetShortcut])] {
-        var remaining = maxRows
+        var remaining = capacity
         var result: [(section: String, shortcuts: [WidgetShortcut])] = []
         for group in entry.snapshot.grouped() where remaining > 0 {
             let take = Array(group.shortcuts.prefix(remaining))
