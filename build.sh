@@ -30,7 +30,7 @@ INSTALL_DIR="/Applications"
 APP="build/$APP_NAME.app"
 LAUNCH_AGENT_LABEL="com.local.shorkut"
 LAUNCH_AGENT_PLIST="$HOME/Library/LaunchAgents/$LAUNCH_AGENT_LABEL.plist"
-FRAMEWORKS=(-framework SwiftUI -framework AppKit -framework ServiceManagement -framework UserNotifications)
+FRAMEWORKS=(-framework SwiftUI -framework AppKit -framework ServiceManagement -framework UserNotifications -framework WidgetKit)
 
 SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 

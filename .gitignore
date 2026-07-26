@@ -3,3 +3,4 @@ build/
 .build/
 branding/
 *.dmg
+Shorkut.xcodeproj/

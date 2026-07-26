@@ -1,0 +1,52 @@
+name: Shorkut
+# Generated into Shorkut.xcodeproj with: xcodegen generate
+# (the .xcodeproj is git-ignored; regenerate it from this spec).
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    # Set your Apple ID team here (or pick it in Xcode > Signing & Capabilities)
+    # so the App Group entitlement can be provisioned for a real run.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  # The macOS menu-bar app. ShorkutCore is compiled straight into the target
+  # (not a separate framework) to avoid extension framework-embedding/signing
+  # headaches; the canImport(ShorkutCore) guards make the source resolve locally.
+  Shorkut:
+    type: application
+    platform: macOS
+    sources:
+      - Sources/Shorkut
+      - Sources/ShorkutCore
+    dependencies:
+      - target: ShorkutWidget   # embeds the widget .appex into the app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.shorkut
+        PRODUCT_NAME: Shorkut
+        INFOPLIST_FILE: xcode/Shorkut-Info.plist
+        CODE_SIGN_ENTITLEMENTS: xcode/Shorkut.entitlements
+
+  # The WidgetKit desktop widget. Renders the shortcut snapshot the app writes
+  # into the App Group container; each row deep-links to shorkut://run/<id>.
+  ShorkutWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - Sources/ShorkutWidget
+      - Sources/ShorkutCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.shorkut.widget
+        PRODUCT_NAME: ShorkutWidget
+        INFOPLIST_FILE: xcode/ShorkutWidget-Info.plist
+        CODE_SIGN_ENTITLEMENTS: xcode/ShorkutWidget.entitlements

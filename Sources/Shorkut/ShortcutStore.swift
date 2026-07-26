@@ -8,6 +8,9 @@ import UniformTypeIdentifiers
 #if canImport(ShorkutCore)
 import ShorkutCore
 #endif
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
 
 extension UTType {
     static var shorkut: UTType {
@@ -232,6 +235,7 @@ final class ShortcutStore: ObservableObject {
             gridCellHeight = CGFloat(savedGridHeight)
         }
         load()
+        publishWidgetSnapshot()
     }
 
     func setPreferredTerminal(_ app: TerminalApp) {
@@ -393,6 +397,20 @@ final class ShortcutStore: ObservableObject {
                 message: "Shorkut couldn't write its data file: \(error.localizedDescription). Your change may be lost when the app closes."
             )
         }
+        publishWidgetSnapshot(state)
+    }
+
+    /// Publishes a read-only shortcut snapshot into the App Group container so
+    /// the WidgetKit widget can render it, then asks the widget to refresh. A
+    /// no-op when there's no App Group entitlement (e.g. the plain build.sh
+    /// build with no widget), so it's safe in every build.
+    func publishWidgetSnapshot(_ state: PersistentState? = nil) {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppGroup.identifier) else { return }
+        let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: tiles)
+        WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: container)
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
     }
 
     private func save() { persistState() }
