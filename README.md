@@ -10,13 +10,14 @@ A native macOS menu-bar app and desktop widget for one-click shortcuts — scrip
 
 ## Features
 
-- **Desktop tile widget** — a floating, resizable tile on your desktop showing your shortcuts, grouped into collapsible sections, with optional multi-column layout.
-- **Menu bar app** — quick access to Settings, lock the tile's position, restart, or quit.
+- **Desktop widget** — a native macOS WidgetKit widget showing your shortcuts grouped by section, with real app icons. Tap one to run it. (Small / Medium / Large sizes; Medium and Large use a dense 2-column layout.)
+- **Menu bar app** — quick access to Settings, restart, or quit.
 - **Three kinds of shortcuts**:
   - **Scripts** — any shell script, run through your preferred terminal app (Terminal, iTerm, Alacritty, or kitty — the terminals Shorkut can reliably execute a command in).
   - **Apps** — launch any installed app with one click.
   - **Webpages** — open a URL in your default or a specific browser.
-- **Drag-and-drop everything** — drop a `.sh` script, an `.app`, or a `.shorkut` file straight onto the tile or Settings to add it. Drag shortcuts and whole sections to reorder them.
+- **Run from anywhere** — every shortcut has a `shorkut://run/<id>` URL, so the widget, Shortcuts.app, Raycast, a Stream Deck, or `open` can trigger it.
+- **Drag-and-drop everything** — drop a `.sh` script, an `.app`, or a `.shorkut` file into the Import tab to add it. Reorder shortcuts and sections in Settings.
 - **Customize** — pick a custom icon and color per shortcut, rename anything.
 - **Export/import** — share shortcuts with friends as portable `.shorkut` files.
 - **Template generator** — quickly build common shortcuts (SSH, curl, Docker, restart a service) from a form instead of writing a script by hand.
