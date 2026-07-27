@@ -16,14 +16,9 @@ private let menuBarIcon: NSImage = {
     return NSImage(systemSymbolName: "bolt.fill", accessibilityDescription: nil) ?? NSImage()
 }()
 
-final class WidgetState: ObservableObject {
-    @Published var isLocked: Bool = DesktopTileWindow.isLocked
-}
-
 @main
 struct ShorkutApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @StateObject private var state = WidgetState()
     @StateObject private var store = ShortcutStore.shared
 
     var body: some Scene {
@@ -32,18 +27,6 @@ struct ShorkutApp: App {
                 appDelegate.showSettings()
             }
             .keyboardShortcut(",", modifiers: .command)
-
-            Toggle("Lock tile position", isOn: Binding(
-                get: { state.isLocked },
-                set: { newValue in
-                    state.isLocked = newValue
-                    appDelegate.tileWindows.forEach { $0.setLocked(newValue) }
-                }
-            ))
-
-            Button("Add Another Tile") {
-                ShortcutStore.shared.addTile()
-            }
 
             Divider()
 
@@ -62,9 +45,6 @@ struct ShorkutApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var tileWindows: [DesktopTileWindow] = []
-    private var tilesCancellable: AnyCancellable?
-    private var showTileCancellable: AnyCancellable?
     var templateWindow: TemplateGeneratorWindow?
     var settingsWindow: SettingsWindow?
     var scriptEditorWindow: ScriptEditorWindow?
@@ -101,47 +81,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             window.makeKeyAndOrderFront(nil)
         }
         NSApp.activate(ignoringOtherApps: true)
-    }
-
-    /// Keeps actual NSWindow instances in sync with `store.tiles` — the array
-    /// is the single source of truth (configurable from Settings > Tiles or the
-    /// tile's own right-click menu); this just reacts to it.
-    private func syncTileWindows(to tiles: [TileConfig]) {
-        // When the desktop tile is turned off, tear down every tile window; the
-        // WidgetKit widget stands in for it.
-        guard ShortcutStore.shared.showDesktopTile else {
-            tileWindows.forEach { $0.close() }
-            tileWindows.removeAll()
-            return
-        }
-
-        let desiredIds = Set(tiles.map { $0.id })
-        let removed = tileWindows.filter { !desiredIds.contains($0.id) }
-        removed.forEach { window in
-            window.close()
-            DesktopTileWindow.removeSavedOrigin(for: window.id)
-        }
-        tileWindows.removeAll { !desiredIds.contains($0.id) }
-
-        let existingIds = Set(tileWindows.map { $0.id })
-        for tile in tiles where !existingIds.contains(tile.id) {
-            let window = DesktopTileWindow(store: ShortcutStore.shared, id: tile.id)
-            window.orderFrontRegardless()
-            tileWindows.append(window)
-        }
-    }
-
-    /// Re-lays out every tile in a cascade near the top-left of the main screen,
-    /// clearing any stale/off-screen saved positions. Surfaced in Settings > Tiles.
-    func resetTilePositions() {
-        guard let screen = NSScreen.main else { return }
-        let vf = screen.visibleFrame
-        for (index, window) in tileWindows.enumerated() {
-            let step = CGFloat(index) * 44
-            let x = vf.minX + 24 + step
-            let y = vf.maxY - window.frame.height - 24 - step
-            window.reposition(to: DesktopTileWindow.onScreenOrigin(for: NSPoint(x: x, y: y), size: window.frame.size, on: screen))
-        }
     }
 
     /// `launcher` is injectable so the relaunch handshake can be driven in tests
@@ -188,34 +127,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        DesktopIconGrid.refreshFromFinderIfNeeded()
-
-        let store = ShortcutStore.shared
-        store.adoptFinderGridIfNotCustomized()
-        syncTileWindows(to: store.tiles)
-        tileWindows.first?.playFirstLaunchAnimationIfNeeded()
-        tilesCancellable = store.$tiles
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] tiles in
-                self?.syncTileWindows(to: tiles)
-            }
-        // Show/hide all tile windows when the "Show desktop tile" toggle flips.
-        showTileCancellable = store.$showDesktopTile
-            .dropFirst()
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                self?.syncTileWindows(to: ShortcutStore.shared.tiles)
-            }
-
-        // Rescue tiles onto a visible screen whenever the display layout changes
-        // (monitor plugged/unplugged, resolution or arrangement change).
-        NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            self?.tileWindows.forEach { $0.ensureOnScreen() }
-        }
+        // Make sure the widget has a fresh snapshot on launch.
+        ShortcutStore.shared.publishWidgetSnapshot()
 
         NotificationManager.shared.requestAuthorization()
         UpdateChecker.shared.checkForUpdatesIfDue()

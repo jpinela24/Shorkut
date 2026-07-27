@@ -161,36 +161,14 @@ final class ShortcutStore: ObservableObject {
     @Published var preferredTerminal: TerminalApp
     @Published var preferredBrowser: BrowserApp?
     @Published var collapsedSectionIds: Set<UUID> = []
-    @Published var tileWidthScale: Int = 1
-    @Published var autoResizeTile: Bool = true
-    /// Whether the floating desktop tile(s) are shown. Turn off to rely on the
-    /// WidgetKit widget instead. Defaults on so existing users see no change.
-    @Published var showDesktopTile: Bool = true
-    @Published var tiles: [TileConfig] = [TileConfig(id: DesktopTileWindow.primaryTileId, name: "Tile 1", sectionIds: nil)]
-    /// User-adjustable snap-grid cell size for dragging tiles, since Finder's
-    /// per-user "grid spacing" setting isn't exposed by any public API — only
-    /// icon size is. Defaults to whatever DesktopIconGrid derived from icon
-    /// size, but the user can nudge it in Settings > Tiles until it actually
-    /// lines up with their desktop.
-    @Published var gridCellWidth: CGFloat = DesktopIconGrid.cellWidth
-    @Published var gridCellHeight: CGFloat = DesktopIconGrid.cellHeight
 
     private static let sectionsDefaultsKey = "ShorkutSections"
     private static let shortcutsDefaultsKey = "ShorkutScriptShortcuts"
     private static let preferredTerminalDefaultsKey = "ShorkutPreferredTerminal"
     private static let preferredBrowserDefaultsKey = "ShorkutPreferredBrowser"
     private static let collapsedSectionsDefaultsKey = "ShorkutCollapsedSections"
-    private static let tileWidthScaleDefaultsKey = "ShorkutTileWidthScale"
-    private static let autoResizeTileDefaultsKey = "ShorkutAutoResizeTile"
-    private static let showDesktopTileDefaultsKey = "ShorkutShowDesktopTile"
+    // Legacy tile keys, still read during migration of old installs.
     private static let tilesDefaultsKey = "ShorkutTiles"
-    private static let gridCellWidthDefaultsKey = "ShorkutGridCellWidth"
-    private static let gridCellHeightDefaultsKey = "ShorkutGridCellHeight"
-    /// Set once the user drags the grid sliders themselves, so we stop
-    /// auto-adopting Finder's detected grid on launch and don't clobber their tweak.
-    private static let gridManuallyAdjustedDefaultsKey = "ShorkutGridManuallyAdjusted"
-    /// Legacy key from before per-tile config existed — just a flat list of tile
-    /// ids with no per-tile settings. Migrated into `tiles` on first load.
     private static let legacyTileIdsDefaultsKey = "ShorkutTileIds"
 
     private static var supportDirectory: URL {
@@ -225,22 +203,6 @@ final class ShortcutStore: ObservableObject {
         } else {
             preferredBrowser = nil
         }
-        let savedScale = UserDefaults.standard.integer(forKey: ShortcutStore.tileWidthScaleDefaultsKey)
-        tileWidthScale = (1...3).contains(savedScale) ? savedScale : 1
-        if UserDefaults.standard.object(forKey: ShortcutStore.autoResizeTileDefaultsKey) != nil {
-            autoResizeTile = UserDefaults.standard.bool(forKey: ShortcutStore.autoResizeTileDefaultsKey)
-        }
-        if UserDefaults.standard.object(forKey: ShortcutStore.showDesktopTileDefaultsKey) != nil {
-            showDesktopTile = UserDefaults.standard.bool(forKey: ShortcutStore.showDesktopTileDefaultsKey)
-        }
-        let savedGridWidth = UserDefaults.standard.double(forKey: ShortcutStore.gridCellWidthDefaultsKey)
-        if savedGridWidth > 0 {
-            gridCellWidth = CGFloat(savedGridWidth)
-        }
-        let savedGridHeight = UserDefaults.standard.double(forKey: ShortcutStore.gridCellHeightDefaultsKey)
-        if savedGridHeight > 0 {
-            gridCellHeight = CGFloat(savedGridHeight)
-        }
         load()
         publishWidgetSnapshot()
     }
@@ -248,68 +210,6 @@ final class ShortcutStore: ObservableObject {
     func setPreferredTerminal(_ app: TerminalApp) {
         preferredTerminal = app
         UserDefaults.standard.set(app.rawValue, forKey: ShortcutStore.preferredTerminalDefaultsKey)
-    }
-
-    func setTileWidthScale(_ scale: Int) {
-        tileWidthScale = scale
-        UserDefaults.standard.set(scale, forKey: ShortcutStore.tileWidthScaleDefaultsKey)
-    }
-
-    func setAutoResizeTile(_ enabled: Bool) {
-        autoResizeTile = enabled
-        UserDefaults.standard.set(enabled, forKey: ShortcutStore.autoResizeTileDefaultsKey)
-    }
-
-    func setShowDesktopTile(_ shown: Bool) {
-        showDesktopTile = shown
-        UserDefaults.standard.set(shown, forKey: ShortcutStore.showDesktopTileDefaultsKey)
-    }
-
-    func setGridCellWidth(_ width: CGFloat) {
-        gridCellWidth = width
-        UserDefaults.standard.set(Double(width), forKey: ShortcutStore.gridCellWidthDefaultsKey)
-        UserDefaults.standard.set(true, forKey: ShortcutStore.gridManuallyAdjustedDefaultsKey)
-    }
-
-    func setGridCellHeight(_ height: CGFloat) {
-        gridCellHeight = height
-        UserDefaults.standard.set(Double(height), forKey: ShortcutStore.gridCellHeightDefaultsKey)
-        UserDefaults.standard.set(true, forKey: ShortcutStore.gridManuallyAdjustedDefaultsKey)
-    }
-
-    private func persistGrid(width: CGFloat, height: CGFloat) {
-        gridCellWidth = width
-        gridCellHeight = height
-        UserDefaults.standard.set(Double(width), forKey: ShortcutStore.gridCellWidthDefaultsKey)
-        UserDefaults.standard.set(Double(height), forKey: ShortcutStore.gridCellHeightDefaultsKey)
-    }
-
-    /// On launch, adopt Finder's real desktop grid unless the user has manually
-    /// tuned the sliders — so a fresh install lines up with the desktop out of
-    /// the box without anyone touching "Match Finder".
-    func adoptFinderGridIfNotCustomized() {
-        guard !UserDefaults.standard.bool(forKey: ShortcutStore.gridManuallyAdjustedDefaultsKey),
-              let metrics = DesktopIconGrid.finderDesktopMetrics() else { return }
-        persistGrid(width: metrics.cellWidth, height: metrics.cellHeight)
-    }
-
-    /// Re-detects Finder's icon size and resets the grid to the size derived
-    /// from it, undoing any manual adjustment. Finder's "grid spacing" slider
-    /// itself isn't exposed by any API, so this is a starting point, not a
-    /// guaranteed exact match — that's why manual width/height sliders exist too.
-    func matchFinderGrid() {
-        guard let metrics = DesktopIconGrid.finderDesktopMetrics() else {
-            ShortcutStore.showAlert(
-                title: "Couldn't read Finder's grid",
-                message: "Shorkut couldn't read your desktop icon settings. Adjust the Width/Height sliders manually instead."
-            )
-            return
-        }
-        // Treat this as a return to auto — a later manual slider drag re-sets the flag.
-        UserDefaults.standard.set(false, forKey: ShortcutStore.gridManuallyAdjustedDefaultsKey)
-        DesktopIconGrid.cellWidth = metrics.cellWidth
-        DesktopIconGrid.cellHeight = metrics.cellHeight
-        persistGrid(width: metrics.cellWidth, height: metrics.cellHeight)
     }
 
     func setPreferredBrowser(_ app: BrowserApp?) {
@@ -368,7 +268,9 @@ final class ShortcutStore: ObservableObject {
     private func apply(_ state: PersistentState) {
         sections = state.sections.isEmpty ? [ShortcutSection(id: ShortcutStore.generalSectionID, name: "General")] : state.sections
         shortcuts = state.shortcuts
-        tiles = state.tiles.isEmpty ? [TileConfig(id: DesktopTileWindow.primaryTileId, name: "Tile 1", sectionIds: nil)] : state.tiles
+        // `state.tiles` is ignored — the tile feature was removed; the widget is
+        // the desktop surface now. The field is kept in the model only so old
+        // state files still decode.
     }
 
     /// Migrates the pre-state-file layout (separate UserDefaults JSON blobs) into
@@ -402,7 +304,7 @@ final class ShortcutStore: ObservableObject {
     /// Persists the full user state to the atomic, backup-protected state file,
     /// surfacing (rather than swallowing) any write failure.
     private func persistState() {
-        let state = PersistentState(sections: sections, shortcuts: shortcuts, tiles: tiles)
+        let state = PersistentState(sections: sections, shortcuts: shortcuts, tiles: [])
         if case .failure(let error) = stateStore.save(state) {
             ShortcutStore.showAlert(
                 title: "Couldn't save your changes",
@@ -419,7 +321,7 @@ final class ShortcutStore: ObservableObject {
     func publishWidgetSnapshot(_ state: PersistentState? = nil) {
         let dir = WidgetContainer.appSideDirectory(homeDirectory: FileManager.default.homeDirectoryForCurrentUser)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: tiles)
+        let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: [])
         WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: dir)
         WidgetIconRenderer.renderIcons(for: payload.shortcuts, into: dir)
         #if canImport(WidgetKit)
@@ -428,65 +330,6 @@ final class ShortcutStore: ObservableObject {
     }
 
     private func save() { persistState() }
-    private func saveTiles() { persistState() }
-
-    // MARK: - Tiles
-
-    func visibleShortcutCount(for tile: TileConfig) -> Int {
-        let allowedSectionIds = tile.sectionIds ?? Set(sections.map { $0.id })
-        return shortcuts.filter { allowedSectionIds.contains($0.sectionId) }.count
-    }
-
-    /// Guards against spamming empty tiles across the screen — every existing
-    /// tile needs at least one visible shortcut before another can be added.
-    var canAddTile: Bool {
-        tiles.allSatisfy { visibleShortcutCount(for: $0) >= 1 }
-    }
-
-    func addTile() {
-        guard canAddTile else {
-            let alert = NSAlert()
-            alert.alertStyle = .warning
-            alert.messageText = "Add some shortcuts first"
-            alert.informativeText = "Every existing tile needs at least one shortcut before you can add another tile."
-            alert.addButton(withTitle: "OK")
-            alert.runModal()
-            return
-        }
-        let number = tiles.count + 1
-        tiles.append(TileConfig(id: UUID().uuidString, name: "Tile \(number)", sectionIds: nil))
-        saveTiles()
-    }
-
-    func removeTile(id: String) {
-        tiles.removeAll { $0.id == id }
-        saveTiles()
-    }
-
-    func renameTile(id: String, name: String) {
-        guard let index = tiles.firstIndex(where: { $0.id == id }) else { return }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        tiles[index].name = trimmed
-        saveTiles()
-    }
-
-    func promptToRenameTile(_ tile: TileConfig) {
-        guard let newName = ShortcutStore.promptForText(
-            title: "Rename Tile",
-            message: "New name for “\(tile.name)”:",
-            defaultValue: tile.name
-        ), !newName.isEmpty else { return }
-        renameTile(id: tile.id, name: newName)
-    }
-
-    /// `nil` makes the tile mirror everything again; a non-nil set (even empty)
-    /// makes it independent, showing only those sections.
-    func setTileSections(id: String, sectionIds: Set<UUID>?) {
-        guard let index = tiles.firstIndex(where: { $0.id == id }) else { return }
-        tiles[index].sectionIds = sectionIds
-        saveTiles()
-    }
 
     // MARK: - Sections
 

@@ -50,7 +50,7 @@ private let onboardingPages = [
     OnboardingPage(
         symbol: "plus.circle.fill",
         title: "Add anything",
-        body: "Add a script, an app, or a webpage from Settings. Or just drag a .sh file, an app, or a .shorkut file straight onto the tile."
+        body: "Add a script, an app, or a webpage from Settings. Or drag a .sh file, an app, or a .shorkut file into the Import tab. Your shortcuts show up in the Shorkut desktop widget."
     ),
     OnboardingPage(
         symbol: "square.grid.2x2.fill",
