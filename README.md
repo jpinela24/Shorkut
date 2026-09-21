@@ -6,7 +6,14 @@
 
 A native macOS menu-bar app and desktop widget for one-click shortcuts — scripts, apps, and webpages, all in one place.
 
-![platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue)
+[![platform](https://img.shields.io/badge/platform-macOS%2013%2B-blue)](#)
+[![latest release](https://img.shields.io/github/v/release/jpinela24/Shorkut)](https://github.com/jpinela24/Shorkut/releases/latest)
+
+## Download
+
+**[⬇︎ Download the latest release](https://github.com/jpinela24/Shorkut/releases/latest)** (universal — Apple Silicon + Intel), then drag **Shorkut** into Applications.
+
+> Shorkut isn't notarized, so on first launch right-click (or Control-click) the app → **Open** → **Open** again in the dialog. You only need to do this once.
 
 ## Features
 
@@ -22,8 +29,6 @@ A native macOS menu-bar app and desktop widget for one-click shortcuts — scrip
 - **Export/import** — share shortcuts with friends as portable `.shorkut` files.
 - **Template generator** — quickly build common shortcuts (SSH, curl, Docker, restart a service) from a form instead of writing a script by hand.
 - **Launch at login**, run notifications, and other small conveniences that make it feel like a normal Mac app.
-
-> **First launch on a new Mac:** Shorkut isn't notarized, so macOS will say it's from an unidentified developer. Right-click (or Control-click) the app → **Open** → **Open** again in the dialog — you only need to do this once.
 
 ## Building
 
