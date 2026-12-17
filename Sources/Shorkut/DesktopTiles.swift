@@ -21,6 +21,8 @@ final class TileManager: ObservableObject {
     static let shared = TileManager()
 
     static let columnWidth: CGFloat = 164
+    /// Every tile is at least this tall, so tiles line up as matching squares.
+    static let minHeight: CGFloat = 164
     static let maxHeight: CGFloat = 600
 
     @Published private(set) var shown: Set<DesktopTileKind> = []
@@ -199,6 +201,7 @@ struct TileCard<Content: View>: View {
 
     var body: some View {
         content
+            .frame(minHeight: TileManager.minHeight - 28, alignment: .topLeading)
             .padding(14)
             .frame(width: width, alignment: .topLeading)
             .background(
