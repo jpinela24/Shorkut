@@ -324,7 +324,6 @@ final class ShortcutStore: ObservableObject {
         let payload = state ?? PersistentState(sections: sections, shortcuts: shortcuts, tiles: [])
         WidgetSnapshotStore.write(WidgetSnapshotStore.snapshot(from: payload), to: dir)
         WidgetIconRenderer.renderIcons(for: payload.shortcuts, into: dir)
-        AIIconExporter.export(into: dir)
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

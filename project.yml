@@ -31,7 +31,7 @@ targets:
       # as resources so the Xcode build has the same branding as the flat build.
       - path: xcode/Resources
         buildPhase: resources
-      - path: xcode/AIResources   # Claude / ChatGPT logos for the AI page
+      - path: xcode/AIResources   # Claude / ChatGPT logos for the AI tile
         buildPhase: resources
     dependencies:
       - target: ShorkutWidget   # embeds the widget .appex into the app
@@ -51,8 +51,6 @@ targets:
     sources:
       - Sources/ShorkutWidget
       - Sources/ShorkutCore
-      - path: xcode/AIResources
-        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.local.shorkut.widget

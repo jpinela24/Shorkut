@@ -6,14 +6,11 @@ import Foundation
 ///
 /// Supported forms:
 ///   shorkut://run/<shortcut-uuid>
-///   shorkut://ask              chat tray, last-used assistant
-///   shorkut://ask/<assistant>  chat tray on claude | chatgpt
 ///   shorkut://open/<assistant> open the Claude / ChatGPT app (or website)
 ///   shorkut://agent/<assistant> open Claude Duet / ChatGPT Dots
-///   shorkut://settings[/<tab>]  open Settings (general | shortcuts | import | run | ai)
+///   shorkut://settings[/<tab>]  open Settings (general | shortcuts | import | run | tiles)
 public enum DeepLink: Equatable {
     case run(UUID)
-    case ask(AIAssistant?)
     case openAI(AIAssistant)
     case agent(AIAssistant)
     case settings(String?)
@@ -29,11 +26,6 @@ public enum DeepLink: Equatable {
             let idString = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             guard let id = UUID(uuidString: idString) else { return nil }
             return .run(id)
-        case "ask":
-            let name = firstPathComponent(url)
-            if name.isEmpty { return .ask(nil) }
-            guard let a = AIAssistant(rawValue: name) else { return nil }
-            return .ask(a)
         case "open":
             return AIAssistant(rawValue: firstPathComponent(url)).map { .openAI($0) }
         case "agent":
@@ -50,9 +42,6 @@ public enum DeepLink: Equatable {
         url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
     }
 
-    public static func askURLString(for assistant: AIAssistant?) -> String {
-        "\(scheme)://ask" + (assistant.map { "/\($0.rawValue)" } ?? "")
-    }
     public static func openURLString(for assistant: AIAssistant) -> String { "\(scheme)://open/\(assistant.rawValue)" }
     public static func agentURLString(for assistant: AIAssistant) -> String { "\(scheme)://agent/\(assistant.rawValue)" }
 

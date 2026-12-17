@@ -58,8 +58,8 @@ struct SettingsView: View {
                     RunSettingsTab(store: store)
                 case .general:
                     GeneralTab(appDelegate: appDelegate, store: store)
-                case .ai:
-                    AITab()
+                case .tiles:
+                    TilesTab()
                 }
             }
             .padding(16)
@@ -73,7 +73,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case shortcuts
     case importFile
     case runSettings
-    case ai
+    case tiles
 
     var id: String { rawValue }
 
@@ -84,7 +84,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case "shortcuts": return .shortcuts
         case "import": return .importFile
         case "run": return .runSettings
-        case "ai": return .ai
+        case "tiles", "ai": return .tiles
         default: return nil
         }
     }
@@ -95,7 +95,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return "Shortcuts"
         case .importFile: return "Import"
         case .runSettings: return "Run Settings"
-        case .ai: return "AI"
+        case .tiles: return "Tiles"
         }
     }
 }
