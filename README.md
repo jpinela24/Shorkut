@@ -22,7 +22,7 @@ A native macOS menu-bar app and desktop widget for one-click shortcuts — scrip
 - **Desktop tiles** — dark cards Shorkut keeps on your desktop (under your windows), alongside or instead of the widget:
   - **Shortcuts tile** — your sections and shortcuts; click to run, click a section header to collapse it, drop a script or app on it to add it. 1–3 columns.
   - **AI tile** — one-click **Claude**, **Claude Duet**, **ChatGPT** and **ChatGPT Dots**. Each opens the Mac app if it's installed, otherwise the website, on your own plan (no API keys).
-  - Drag tiles anywhere. Turn them on/off, lock or reset them in **Settings ▸ Tiles**, the menu bar menu, or by right-clicking a tile.
+  - Drag tiles anywhere; they snap onto your desktop icon grid when you let go (grid size from Finder, or set it yourself). Turn them on/off, lock or reset them in **Settings ▸ Tiles**, the menu bar menu, or by right-clicking a tile.
 - **Three kinds of shortcuts**:
   - **Scripts** — any shell script, run through your preferred terminal app (Terminal, iTerm, Alacritty, or kitty — the terminals Shorkut can reliably execute a command in).
   - **Apps** — launch any installed app with one click.

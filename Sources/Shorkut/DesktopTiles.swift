@@ -32,6 +32,12 @@ final class TileManager: ObservableObject {
         didSet { UserDefaults.standard.set(shortcutColumns, forKey: "tiles.shortcuts.columns"); resize(.shortcuts) }
     }
 
+    /// Snap tiles onto the desktop icon grid when a drag ends.
+    @Published var snapToGrid: Bool {
+        didSet { UserDefaults.standard.set(snapToGrid, forKey: "tiles.grid.snap"); if snapToGrid { snapAll() } }
+    }
+    @Published private(set) var gridCell: NSSize
+
     private var windows: [DesktopTileKind: DesktopTilePanel] = [:]
     private var cancellables = Set<AnyCancellable>()
 
@@ -39,13 +45,21 @@ final class TileManager: ObservableObject {
 
     private init() {
         let d = UserDefaults.standard
-        var defaults: [String: Any] = ["tiles.shortcuts.columns": 1]
+        var defaults: [String: Any] = ["tiles.shortcuts.columns": 1, "tiles.grid.snap": true]
         for k in DesktopTileKind.allCases {
             defaults["tiles.\(k.rawValue).shown"] = true
             defaults["tiles.\(k.rawValue).locked"] = false
         }
         d.register(defaults: defaults)
         shortcutColumns = max(1, min(3, d.integer(forKey: "tiles.shortcuts.columns")))
+        snapToGrid = d.bool(forKey: "tiles.grid.snap")
+        let w = d.double(forKey: DesktopIconGrid.widthKey), h = d.double(forKey: DesktopIconGrid.heightKey)
+        if w > 0, h > 0 {
+            gridCell = NSSize(width: w, height: h)
+        } else {
+            let f = DesktopIconGrid.finderMetrics()
+            gridCell = NSSize(width: f?.width ?? 88, height: f?.height ?? 104)
+        }
         for k in DesktopTileKind.allCases {
             if d.bool(forKey: "tiles.\(k.rawValue).shown") { shown.insert(k) }
             if d.bool(forKey: "tiles.\(k.rawValue).locked") { locked.insert(k) }
@@ -83,7 +97,29 @@ final class TileManager: ObservableObject {
 
     func resetPosition(_ k: DesktopTileKind) {
         UserDefaults.standard.removeObject(forKey: key(k, "origin"))
-        if let w = windows[k] { w.setFrameOrigin(defaultOrigin(k, size: w.frame.size)) }
+        if let w = windows[k] { w.setFrameOrigin(defaultOrigin(k, size: w.frame.size)); snap(w) }
+    }
+
+    func setGridCell(width: CGFloat? = nil, height: CGFloat? = nil) {
+        gridCell = NSSize(width: width ?? gridCell.width, height: height ?? gridCell.height)
+        UserDefaults.standard.set(Double(gridCell.width), forKey: DesktopIconGrid.widthKey)
+        UserDefaults.standard.set(Double(gridCell.height), forKey: DesktopIconGrid.heightKey)
+        snapAll()
+    }
+
+    /// Uses Finder's desktop icon spacing for the grid.
+    func matchFinderGrid() {
+        guard let f = DesktopIconGrid.finderMetrics() else { return }
+        setGridCell(width: f.width, height: f.height)
+    }
+
+    func snapAll() { windows.values.forEach { snap($0) } }
+
+    fileprivate func snap(_ w: DesktopTilePanel) {
+        guard snapToGrid, !locked.contains(w.kind), let screen = w.screen ?? NSScreen.main else { return }
+        let target = DesktopIconGrid.snapped(w.frame.origin, size: w.frame.size, cell: gridCell, on: screen)
+        guard abs(target.x - w.frame.minX) > 0.5 || abs(target.y - w.frame.minY) > 0.5 else { return }
+        w.setFrameOrigin(target)
     }
 
     /// Shows every tile that's turned on (called at launch).
@@ -99,9 +135,11 @@ final class TileManager: ObservableObject {
                 w.onMove = { [weak self] origin in
                     UserDefaults.standard.set(NSStringFromPoint(origin), forKey: self?.key(k, "origin") ?? "")
                 }
+                w.onDragEnd = { [weak self, weak w] in if let w { self?.snap(w) } }
                 windows[k] = w
                 w.fitToContent()
                 w.setFrameOrigin(savedOrigin(k, size: w.frame.size) ?? defaultOrigin(k, size: w.frame.size))
+                snap(w)
             }
             windows[k]?.orderFront(nil)
         } else {
@@ -147,6 +185,9 @@ final class TileManager: ObservableObject {
 final class DesktopTilePanel: NSPanel, NSWindowDelegate {
     let kind: DesktopTileKind
     var onMove: ((NSPoint) -> Void)?
+    /// Called once a drag has settled (no movement for a moment).
+    var onDragEnd: (() -> Void)?
+    private var settleTimer: Timer?
     private let host: FirstClickHostingView<AnyView>
     private var resizing = false
 
@@ -181,7 +222,13 @@ final class DesktopTilePanel: NSPanel, NSWindowDelegate {
     }
 
     func windowDidMove(_ notification: Notification) {
-        if !resizing { onMove?(frame.origin) }
+        guard !resizing else { return }
+        onMove?(frame.origin)
+        // Snap once the drag settles, not on every move (which would fight your hand).
+        settleTimer?.invalidate()
+        settleTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
+            self?.onDragEnd?()
+        }
     }
 }
 
@@ -407,9 +454,35 @@ struct TilesTab: View {
                 .fixedSize()
             }
             tileCard(.ai, subtitle: "Claude, Claude Duet, ChatGPT, ChatGPT Dots") { EmptyView() }
+            gridCard
 
             Spacer()
         }
+    }
+
+    private var gridCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Toggle("Snap tiles to the desktop grid", isOn: $tiles.snapToGrid)
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Button("Match Finder") { tiles.matchFinderGrid() }
+            }
+            gridSlider("Width", value: tiles.gridCell.width) { tiles.setGridCell(width: $0) }
+            gridSlider("Height", value: tiles.gridCell.height) { tiles.setGridCell(height: $0) }
+        }
+        .font(.system(size: 12))
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.quaternary.opacity(0.35)))
+    }
+
+    private func gridSlider(_ label: String, value: CGFloat, set: @escaping (CGFloat) -> Void) -> some View {
+        HStack {
+            Text(label).frame(width: 46, alignment: .leading)
+            Slider(value: Binding(get: { value }, set: { set($0.rounded()) }), in: DesktopIconGrid.range)
+            Text("\(Int(value))").frame(width: 32, alignment: .trailing).monospacedDigit()
+        }
+        .disabled(!tiles.snapToGrid)
     }
 
     private func tileCard<Extra: View>(_ k: DesktopTileKind, subtitle: String,
