@@ -5,5 +5,7 @@ import SwiftUI
 struct ShorkutWidgetBundle: WidgetBundle {
     var body: some Widget {
         ShorkutWidget()
+        AIWidget()
+        AskAIWidget()
     }
 }

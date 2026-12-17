@@ -75,7 +75,7 @@ private extension NSColor {
     }
 }
 
-private extension NSImage {
+extension NSImage {
     /// Draws the image into a square RGBA bitmap and returns PNG data.
     func pngData(pixelSize: Int) -> Data? {
         guard let rep = NSBitmapImageRep(

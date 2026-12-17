@@ -30,7 +30,7 @@ INSTALL_DIR="/Applications"
 APP="build/$APP_NAME.app"
 LAUNCH_AGENT_LABEL="com.local.shorkut"
 LAUNCH_AGENT_PLIST="$HOME/Library/LaunchAgents/$LAUNCH_AGENT_LABEL.plist"
-FRAMEWORKS=(-framework SwiftUI -framework AppKit -framework ServiceManagement -framework UserNotifications -framework WidgetKit)
+FRAMEWORKS=(-framework SwiftUI -framework AppKit -framework ServiceManagement -framework UserNotifications -framework WidgetKit -framework Carbon)
 
 SEMVER_RE='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
 
@@ -104,6 +104,7 @@ make_icons() {
         ./build/make_icon "$ICONSET"
     fi
     iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+    cp xcode/AIResources/*.png "$APP/Contents/Resources/"  # AI page logos
 
     if [ -f "$LOGO_SOURCE" ]; then
         cp "$LOGO_SOURCE" "$APP/Contents/Resources/Logo.png"

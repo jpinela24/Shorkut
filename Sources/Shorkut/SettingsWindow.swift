@@ -18,9 +18,13 @@ final class SettingsWindow: NSWindow {
         center()
         isReleasedWhenClosed = false
 
-        let view = SettingsView(store: store, appDelegate: appDelegate)
+        let view = SettingsView(store: store, appDelegate: appDelegate, tabModel: tabModel)
         contentView = NSHostingView(rootView: view)
     }
+
+    private let tabModel = SettingsTabModel()
+
+    func select(_ tab: SettingsTab) { tabModel.selectedTab = tab }
 
     override var canBecomeKey: Bool { true }
 }
@@ -28,7 +32,7 @@ final class SettingsWindow: NSWindow {
 struct SettingsView: View {
     @ObservedObject var store: ShortcutStore
     let appDelegate: AppDelegate
-    @ObservedObject private var tabModel = SettingsTabModel()
+    @ObservedObject var tabModel: SettingsTabModel
 
     var body: some View {
         VStack(spacing: 0) {
@@ -54,6 +58,8 @@ struct SettingsView: View {
                     RunSettingsTab(store: store)
                 case .general:
                     GeneralTab(appDelegate: appDelegate, store: store)
+                case .ai:
+                    AITab()
                 }
             }
             .padding(16)
@@ -67,8 +73,21 @@ enum SettingsTab: String, CaseIterable, Identifiable {
     case shortcuts
     case importFile
     case runSettings
+    case ai
 
     var id: String { rawValue }
+
+    /// Tab names used by shorkut://settings/<tab>.
+    static func fromLink(_ name: String?) -> SettingsTab? {
+        switch name {
+        case "general": return .general
+        case "shortcuts": return .shortcuts
+        case "import": return .importFile
+        case "run": return .runSettings
+        case "ai": return .ai
+        default: return nil
+        }
+    }
 
     var title: String {
         switch self {
@@ -76,6 +95,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcuts: return "Shortcuts"
         case .importFile: return "Import"
         case .runSettings: return "Run Settings"
+        case .ai: return "AI"
         }
     }
 }

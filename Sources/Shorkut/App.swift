@@ -23,6 +23,17 @@ struct ShorkutApp: App {
 
     var body: some Scene {
         MenuBarExtra {
+            Button("Ask AI…") {
+                AITrayController.shared.show()
+            }
+            Button("Open Claude") { AIHandoff.open(.claude) }
+            Button("Open Claude Duet") { AIHandoff.agent(.claude) }
+            Button("Open ChatGPT") { AIHandoff.open(.chatgpt) }
+            Button("Open ChatGPT Dots") { AIHandoff.agent(.chatgpt) }
+            Button("AI Settings…") { appDelegate.showSettings(tab: .ai) }
+
+            Divider()
+
             Button("Settings…") {
                 appDelegate.showSettings()
             }
@@ -50,6 +61,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var scriptEditorWindow: ScriptEditorWindow?
     var customizeWindow: CustomizeShortcutWindow?
     var onboardingWindow: OnboardingWindow?
+    private var aiHotKey: AIHotKey?
+
+    func showSettings(tab: SettingsTab) {
+        showSettings()
+        settingsWindow?.select(tab)
+    }
+
+    /// Opening Shorkut again (Spotlight, Dock, Finder) opens the AI chat tray.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        AITrayController.shared.show()
+        return false
+    }
 
     func showCustomizeShortcut(for shortcut: ScriptShortcut) {
         let window = CustomizeShortcutWindow(store: ShortcutStore.shared, shortcut: shortcut)
@@ -130,6 +153,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Make sure the widget has a fresh snapshot on launch.
         ShortcutStore.shared.publishWidgetSnapshot()
 
+        // AI page: ⌥⇧Space opens the chat tray from anywhere.
+        aiHotKey = AIHotKey { AITrayController.shared.toggle() }
+
         NotificationManager.shared.requestAuthorization()
         UpdateChecker.shared.checkForUpdatesIfDue()
 
@@ -150,6 +176,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 switch DeepLink.parse(url) {
                 case .run(let id):
                     ShortcutStore.shared.run(byId: id)
+                case .ask(let assistant):
+                    AITrayController.shared.show(assistant)
+                case .openAI(let assistant):
+                    AIHandoff.open(assistant)
+                case .agent(let assistant):
+                    AIHandoff.agent(assistant)
+                case .settings(let tab):
+                    showSettings(tab: SettingsTab.fromLink(tab) ?? .general)
                 case nil:
                     break
                 }

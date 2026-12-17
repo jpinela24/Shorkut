@@ -19,6 +19,11 @@ A native macOS menu-bar app and desktop widget for one-click shortcuts — scrip
 
 - **Desktop widget** — a native macOS WidgetKit widget showing your shortcuts grouped by section, with real app icons. Tap one to run it. (Small / Medium / Large sizes; Medium and Large use a dense 2-column layout.)
 - **Menu bar app** — quick access to Settings, restart, or quit.
+- **AI page** — quick access to Claude and ChatGPT on your own plans (no API keys, nothing paid):
+  - **Chat tray** — press **⌥⇧Space** anywhere (or open Shorkut again from Spotlight/Dock) for a small floating box. Type a question and it opens a new chat in the Claude or ChatGPT app (or website) with the question filled in. ⌘1/⌘2 switch assistant, esc closes.
+  - **Settings ▸ AI** — Ask / Open / Claude Duet / ChatGPT Dots buttons, and App-or-Browser per assistant.
+  - **AI widget** (small/medium/large) with real app icons, plus a 1×1 **Ask AI** widget that opens the tray.
+  - Links: `shorkut://ask[/claude|chatgpt]`, `shorkut://open/<assistant>`, `shorkut://agent/<assistant>`, `shorkut://settings/ai`.
 - **Three kinds of shortcuts**:
   - **Scripts** — any shell script, run through your preferred terminal app (Terminal, iTerm, Alacritty, or kitty — the terminals Shorkut can reliably execute a command in).
   - **Apps** — launch any installed app with one click.
@@ -62,7 +67,9 @@ CI (`.github/workflows/ci.yml`) runs `swift test`, the release build, and shell 
 ## Project layout
 
 - `Sources/Shorkut/` — app source (SwiftUI + AppKit): windows, tile, store wiring.
-- `Sources/ShorkutCore/` — Foundation-only, unit-tested business logic: terminal-launch planning, managed-script deletion, safe file import, `.shorkut` validation, persistence + migration, update-version checking. No AppKit, so it's testable in isolation.
+- `Sources/Shorkut/AI*.swift` — the AI page: chat tray, ⌥⇧Space hot key, hand-off to Claude/ChatGPT, Settings tab.
+- `Sources/ShorkutWidget/AIWidget.swift` — the AI and Ask AI widgets. `xcode/AIResources/` holds the Claude/ChatGPT logos.
+- `Sources/ShorkutCore/` — Foundation-only, unit-tested business logic (including `AIAssistant.swift`, the AI link routing): terminal-launch planning, managed-script deletion, safe file import, `.shorkut` validation, persistence + migration, update-version checking. No AppKit, so it's testable in isolation.
 - `Tests/ShorkutCoreTests/` — the test suite for the above.
 - `assets/` — logo source files used to generate the app icon and menu bar glyph.
 - `build.sh` — compiles, signs, and (for `dev`/`install`) installs the app.
