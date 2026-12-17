@@ -19,7 +19,10 @@ A native macOS menu-bar app and desktop widget for one-click shortcuts — scrip
 
 - **Desktop widget** — a native macOS WidgetKit widget showing your shortcuts grouped by section, with real app icons. Tap one to run it. (Small / Medium / Large sizes; Medium and Large use a dense 2-column layout.)
 - **Menu bar app** — quick access to Settings, restart, or quit.
-- **AI tile** — a small card Shorkut keeps on your desktop (under your windows) with one-click **Claude**, **Claude Duet**, **ChatGPT** and **ChatGPT Dots**. Each opens the Mac app if it's installed, otherwise the website, on your own plan (no API keys). Drag it anywhere; turn it on/off, lock or reset it in **Settings ▸ Tiles** or by right-clicking it.
+- **Desktop tiles** — dark cards Shorkut keeps on your desktop (under your windows), alongside or instead of the widget:
+  - **Shortcuts tile** — your sections and shortcuts; click to run, click a section header to collapse it, drop a script or app on it to add it. 1–3 columns.
+  - **AI tile** — one-click **Claude**, **Claude Duet**, **ChatGPT** and **ChatGPT Dots**. Each opens the Mac app if it's installed, otherwise the website, on your own plan (no API keys).
+  - Drag tiles anywhere. Turn them on/off, lock or reset them in **Settings ▸ Tiles**, the menu bar menu, or by right-clicking a tile.
 - **Three kinds of shortcuts**:
   - **Scripts** — any shell script, run through your preferred terminal app (Terminal, iTerm, Alacritty, or kitty — the terminals Shorkut can reliably execute a command in).
   - **Apps** — launch any installed app with one click.
@@ -63,7 +66,7 @@ CI (`.github/workflows/ci.yml`) runs `swift test`, the release build, and shell 
 ## Project layout
 
 - `Sources/Shorkut/` — app source (SwiftUI + AppKit): windows, tile, store wiring.
-- `Sources/Shorkut/AITile.swift`, `AIHandoff.swift` — the AI desktop tile and Settings ▸ Tiles. `xcode/AIResources/` holds the Claude/ChatGPT logos.
+- `Sources/Shorkut/DesktopTiles.swift`, `AIHandoff.swift` — the desktop tiles (Shortcuts and AI) and Settings ▸ Tiles. `xcode/AIResources/` holds the Claude/ChatGPT logos.
 - `Sources/ShorkutCore/` — Foundation-only, unit-tested business logic (including `AIAssistant.swift`, the AI link routing): terminal-launch planning, managed-script deletion, safe file import, `.shorkut` validation, persistence + migration, update-version checking. No AppKit, so it's testable in isolation.
 - `Tests/ShorkutCoreTests/` — the test suite for the above.
 - `assets/` — logo source files used to generate the app icon and menu bar glyph.

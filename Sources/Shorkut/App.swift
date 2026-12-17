@@ -23,7 +23,7 @@ struct ShorkutApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            AITileMenuItem()
+            TileMenuItems()
             Button("Tiles…") { appDelegate.showSettings(tab: .tiles) }
 
             Divider()
@@ -140,8 +140,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Make sure the widget has a fresh snapshot on launch.
         ShortcutStore.shared.publishWidgetSnapshot()
 
-        // Desktop tiles (the AI tile), shown if turned on in Settings ▸ Tiles.
-        AITileController.shared.applyPreference()
+        // Desktop tiles (Shortcuts and AI), shown if turned on in Settings ▸ Tiles.
+        TileManager.shared.applyAll()
 
         NotificationManager.shared.requestAuthorization()
         UpdateChecker.shared.checkForUpdatesIfDue()
