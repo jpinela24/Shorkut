@@ -13,18 +13,41 @@ enum AIHandoff {
         return nil
     }
 
-    static func open(_ a: AIAssistant) { perform(AIRouting.open(a, installedBundleID: installed(a)?.bundleID)) }
-    static func agent(_ a: AIAssistant) { perform(AIRouting.agent(a, installedBundleID: installed(a)?.bundleID)) }
+    static func open(_ a: AIAssistant) {
+        perform(AIRouting.open(a, installedBundleID: installed(a)?.bundleID), name: a.name)
+    }
+    static func agent(_ a: AIAssistant) {
+        perform(AIRouting.agent(a, installedBundleID: installed(a)?.bundleID), name: a.agentName)
+    }
 
-    private static func perform(_ action: AIAction) {
+    /// Runs the action and tells the user if it couldn't be done, instead of doing nothing.
+    private static func perform(_ action: AIAction, name: String) {
         switch action {
         case .openURL(let s):
-            if let url = URL(string: s) { NSWorkspace.shared.open(url) }
+            guard let url = URL(string: s), NSWorkspace.shared.open(url) else {
+                fail(name, "macOS couldn't open \(s).")
+                return
+            }
         case .launchApp(let id):
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
-                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else {
+                fail(name, "The app (\(id)) isn't installed any more.")
+                return
+            }
+            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                guard let error else { return }
+                DispatchQueue.main.async { fail(name, error.localizedDescription) }
             }
         }
+    }
+
+    private static func fail(_ name: String, _ detail: String) {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = "Couldn't open \(name)"
+        alert.informativeText = detail
+        alert.addButton(withTitle: "OK")
+        alert.runModal()
     }
 }
 

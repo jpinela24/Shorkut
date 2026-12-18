@@ -7,8 +7,8 @@ import AppKit
 import ShorkutCore
 #endif
 
-/// Timeline entry carrying the shortcut snapshot published by the app into the
-/// App Group container.
+/// Timeline entry carrying the shortcut snapshot the app published into this
+/// widget's own sandbox container.
 struct ShorkutEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshot

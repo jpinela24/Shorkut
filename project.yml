@@ -9,11 +9,11 @@ options:
 
 settings:
   base:
-    MARKETING_VERSION: "1.3.0"
-    CURRENT_PROJECT_VERSION: "36"
+    MARKETING_VERSION: "1.3.1"
+    CURRENT_PROJECT_VERSION: "38"
     SWIFT_VERSION: "5.0"
     # Set your Apple ID team here (or pick it in Xcode > Signing & Capabilities)
-    # so the App Group entitlement can be provisioned for a real run.
+    # so the widget extension is signed and can register with the system.
     DEVELOPMENT_TEAM: "7QHSR33AY4"
     CODE_SIGN_STYLE: Automatic
 
@@ -43,8 +43,9 @@ targets:
         # No entitlements file: the app is intentionally non-sandboxed (it runs
         # your scripts / drives Terminal) and needs no special capabilities.
 
-  # The WidgetKit desktop widget. Renders the shortcut snapshot the app writes
-  # into the App Group container; each row deep-links to shorkut://run/<id>.
+  # The WidgetKit desktop widget. Renders the shortcut snapshot the app writes into
+  # the widget's own sandbox container (no App Group); each row deep-links to
+  # shorkut://run/<id>.
   ShorkutWidget:
     type: app-extension
     platform: macOS

@@ -50,6 +50,15 @@ struct ShorkutApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The live delegate. Use this rather than `NSApp.delegate as? AppDelegate`: under
+    /// SwiftUI's `@NSApplicationDelegateAdaptor` that cast always returns nil.
+    private(set) static weak var shared: AppDelegate?
+
+    override init() {
+        super.init()
+        AppDelegate.shared = self
+    }
+
     var templateWindow: TemplateGeneratorWindow?
     var settingsWindow: SettingsWindow?
     var scriptEditorWindow: ScriptEditorWindow?

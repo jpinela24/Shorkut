@@ -1,7 +1,9 @@
 # Shorkut WidgetKit widget
 
-The app's desktop surface is a native macOS **desktop/Notification Center widget**
-(the old floating tile has been removed). The menu bar icon + widget are the app.
+Shorkut has two desktop surfaces: this native macOS **desktop/Notification Center
+widget**, and the optional desktop **tiles** (Shortcuts and AI cards Shorkut draws
+itself, managed in Settings ▸ Tiles — see the README). Use either or both; the menu
+bar icon is always there.
 
 ## How it works
 

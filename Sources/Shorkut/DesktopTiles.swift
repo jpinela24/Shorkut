@@ -29,7 +29,13 @@ final class TileManager: ObservableObject {
     @Published private(set) var locked: Set<DesktopTileKind> = []
     /// Columns of sections in the Shortcuts tile (1–3).
     @Published var shortcutColumns: Int {
-        didSet { UserDefaults.standard.set(shortcutColumns, forKey: "tiles.shortcuts.columns"); resize(.shortcuts) }
+        didSet {
+            UserDefaults.standard.set(shortcutColumns, forKey: "tiles.shortcuts.columns")
+            // Measure on the next turn: SwiftUI hasn't re-rendered yet, so asking the
+            // hosting view for its size right now returns the OLD width and the tile
+            // would never change size.
+            DispatchQueue.main.async { [weak self] in self?.columnsChanged() }
+        }
     }
 
     /// Snap tiles onto the desktop icon grid when a drag ends.
@@ -96,7 +102,8 @@ final class TileManager: ObservableObject {
     }
 
     func resetPosition(_ k: DesktopTileKind) {
-        UserDefaults.standard.removeObject(forKey: key(k, "origin"))
+        UserDefaults.standard.removeObject(forKey: key(k, "topLeft"))
+        UserDefaults.standard.removeObject(forKey: key(k, "origin"))   // pre-1.3.1 key
         if let w = windows[k] { w.setFrameOrigin(defaultOrigin(k, size: w.frame.size)); snap(w) }
     }
 
@@ -119,7 +126,21 @@ final class TileManager: ObservableObject {
         guard snapToGrid, !locked.contains(w.kind), let screen = w.screen ?? NSScreen.main else { return }
         let target = DesktopIconGrid.snapped(w.frame.origin, size: w.frame.size, cell: gridCell, on: screen)
         guard abs(target.x - w.frame.minX) > 0.5 || abs(target.y - w.frame.minY) > 0.5 else { return }
+        // Never snap a tile onto another one (e.g. the AI tile under a wide Shortcuts tile).
+        let landing = NSRect(origin: target, size: w.frame.size)
+        if windows.values.contains(where: { $0 !== w && $0.frame.intersects(landing) }) { return }
         w.setFrameOrigin(target)
+    }
+
+    /// The Columns picker changed: resize the Shortcuts tile, then move the AI tile out
+    /// from under it if the wider tile now covers it (unless the AI tile is locked).
+    private func columnsChanged() {
+        resize(.shortcuts)
+        guard let s = windows[.shortcuts], let a = windows[.ai], !locked.contains(.ai),
+              let screen = s.screen ?? NSScreen.main,
+              let spot = TileGeometry.resolveOverlap(moving: a.frame, fixed: s.frame, within: screen.visibleFrame)
+        else { return }
+        a.setFrameOrigin(spot)
     }
 
     /// Shows every tile that's turned on (called at launch).
@@ -132,9 +153,7 @@ final class TileManager: ObservableObject {
             if windows[k] == nil {
                 let w = DesktopTilePanel(kind: k, content: content(for: k))
                 w.isMovableByWindowBackground = !locked.contains(k)
-                w.onMove = { [weak self] origin in
-                    UserDefaults.standard.set(NSStringFromPoint(origin), forKey: self?.key(k, "origin") ?? "")
-                }
+                w.onMove = { [weak self] frame in self?.saveTopLeft(k, frame) }
                 w.onDragEnd = { [weak self, weak w] in if let w { self?.snap(w) } }
                 windows[k] = w
                 w.fitToContent()
@@ -161,9 +180,31 @@ final class TileManager: ObservableObject {
         for (k, w) in windows { w.setFrameOrigin(clamped(w.frame.origin, k, size: w.frame.size)) }
     }
 
+    /// A tile resizes downward with its top-left corner fixed, so that corner (not the
+    /// bottom-left a window frame reports) is what we remember. Saving the bottom-left
+    /// went stale whenever the tile grew or shrank, and the tile's top edge jumped by that
+    /// amount the next time Shorkut launched.
+    private func saveTopLeft(_ k: DesktopTileKind, _ frame: NSRect) {
+        let tl = TileGeometry.topLeft(ofOrigin: frame.origin, height: frame.height)
+        UserDefaults.standard.set(NSStringFromPoint(tl), forKey: key(k, "topLeft"))
+    }
+
     private func savedOrigin(_ k: DesktopTileKind, size: NSSize) -> NSPoint? {
-        guard let s = UserDefaults.standard.string(forKey: key(k, "origin")) else { return nil }
-        return clamped(NSPointFromString(s), k, size: size)
+        let d = UserDefaults.standard
+        if let s = d.string(forKey: key(k, "topLeft")) {
+            let origin = TileGeometry.origin(topLeft: NSPointFromString(s), height: size.height)
+            return clamped(origin, k, size: size)
+        }
+        // Pre-1.3.1 builds saved the bottom-left under "origin". Convert it once, using the
+        // tile's current height, so the tile stays where it was.
+        if let s = d.string(forKey: key(k, "origin")) {
+            let origin = NSPointFromString(s)
+            let tl = TileGeometry.topLeft(ofOrigin: origin, height: size.height)
+            d.set(NSStringFromPoint(tl), forKey: key(k, "topLeft"))
+            d.removeObject(forKey: key(k, "origin"))
+            return clamped(origin, k, size: size)
+        }
+        return nil
     }
 
     /// Top-left of the main screen; the AI tile sits to the right of the Shortcuts tile.
@@ -173,10 +214,11 @@ final class TileManager: ObservableObject {
         return NSPoint(x: x, y: vf.maxY - size.height - 24)
     }
 
-    /// A saved spot can be off-screen after a display was unplugged; pull it back.
+    /// A saved spot can be off-screen after a display was unplugged; pull it back. Showing
+    /// only a sliver doesn't count as on-screen (you couldn't grab it).
     private func clamped(_ p: NSPoint, _ k: DesktopTileKind, size: NSSize) -> NSPoint {
         let rect = NSRect(origin: p, size: size)
-        if NSScreen.screens.contains(where: { $0.visibleFrame.intersects(rect) }) { return p }
+        if TileGeometry.isMeaningfullyVisible(rect, onAnyOf: NSScreen.screens.map(\.visibleFrame)) { return p }
         return defaultOrigin(k, size: size)
     }
 }
@@ -184,7 +226,7 @@ final class TileManager: ObservableObject {
 /// Borderless panel at desktop-icon level + 1, on every Space, that never takes focus.
 final class DesktopTilePanel: NSPanel, NSWindowDelegate {
     let kind: DesktopTileKind
-    var onMove: ((NSPoint) -> Void)?
+    var onMove: ((NSRect) -> Void)?
     /// Called once a drag has settled (no movement for a moment).
     var onDragEnd: (() -> Void)?
     private var settleTimer: Timer?
@@ -223,7 +265,7 @@ final class DesktopTilePanel: NSPanel, NSWindowDelegate {
 
     func windowDidMove(_ notification: Notification) {
         guard !resizing else { return }
-        onMove?(frame.origin)
+        onMove?(frame)
         // Snap once the drag settles, not on every move (which would fight your hand).
         settleTimer?.invalidate()
         settleTimer = Timer.scheduledTimer(withTimeInterval: 0.15, repeats: false) { [weak self] _ in
@@ -262,7 +304,9 @@ struct TileCard<Content: View>: View {
                 Toggle("Lock Position", isOn: tiles.binding(locked: kind))
                 Button("Hide \(kind.title) Tile") { tiles.setShown(kind, false) }
                 Divider()
-                Button("Tiles…") { (NSApp.delegate as? AppDelegate)?.showSettings(tab: .tiles) }
+                // NB: not `NSApp.delegate as? AppDelegate` — under SwiftUI's delegate adaptor
+                // that cast always fails, which made this item do nothing.
+                Button("Tiles…") { AppDelegate.shared?.showSettings(tab: .tiles) }
             }
     }
 }
